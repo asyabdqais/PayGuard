@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content="5;url={{ dashboard_url }}" />
+    <title>403 Akses Ditolak — PayGuard A5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-slate-950 font-sans antialiased text-slate-100 flex items-center justify-center p-4">
+    <div id="forbidden-card"
+         data-redirect-url="{{ dashboard_url }}"
+         class="w-full max-w-lg bg-slate-900 border border-rose-500/30 rounded-3xl shadow-2xl p-8 sm:p-10 text-center">
+
+        <div class="mx-auto w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-12.728 12.728M5.636 5.636l12.728 12.728" />
+                <circle cx="12" cy="12" r="9" />
+            </svg>
+        </div>
+
+        <p class="mt-5 text-xs font-bold uppercase tracking-widest text-rose-400">Error 403 &bull; Forbidden (RBAC Guard)</p>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Akses Tidak Diizinkan</h1>
+        <p class="mt-3 text-sm text-slate-400 leading-relaxed">
+            Peran Anda (<span class="uppercase font-semibold text-white">{{ user.role }}</span>) tidak memiliki izin untuk membuka alamat:
+        </p>
+
+        <div class="mt-4 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-rose-300 break-all">
+            {{ attempted_path }}
+        </div>
+
+        <div class="mt-5 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-200 leading-relaxed">
+            Pelanggaran ini telah dicatat otomatis ke tabel <strong>audit_logs</strong> dengan kode event
+            <code class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 font-mono">ILLEGAL_ACCESS_403</code>.
+        </div>
+
+        <p class="mt-6 text-xs text-slate-400">
+            Anda akan dialihkan otomatis kembali ke dashboard dalam
+            <span id="redirect-countdown" class="font-bold text-emerald-400 text-sm">5</span> detik...
+        </p>
+
+        <div class="mt-5">
+            <a href="{{ dashboard_url }}"
+               class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition shadow-lg shadow-emerald-950/50">
+                <span>Kembali ke Dashboard Sekarang</span>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var card = document.getElementById('forbidden-card');
+            var countEl = document.getElementById('redirect-countdown');
+            var targetUrl = card.dataset.redirectUrl || '/';
+            var seconds = 5;
+
+            var timer = setInterval(function () {
+                seconds -= 1;
+                if (seconds <= 0) {
+                    clearInterval(timer);
+                    countEl.textContent = '0';
+                    window.location.href = targetUrl;
+                    return;
+                }
+                countEl.textContent = String(seconds);
+            }, 1000);
+        })();
+    </script>
+</body>
+</html>

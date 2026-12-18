@@ -1,0 +1,35 @@
+{# Navigasi Sidebar Khusus Staf Finance (Milik Anggota 3 — Branch: feat/finance-payroll) #}
+{# Ubah blok TODO di file ini saat route /finance/karyawan & /finance/penggajian sudah siap. #}
+{# JANGAN ubah templates/base.html agar tidak terjadi merge conflict dengan anggota lain! #}
+
+<a href="/finance/dashboard"
+   class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition {% if active_menu == 'dashboard' %}bg-emerald-600 text-white shadow-sm shadow-emerald-950/40{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6" />
+    </svg>
+    <span>Dashboard Finance</span>
+</a>
+
+<p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Modul Tahap 2 (Anggota 3)</p>
+
+{# TODO [Anggota 3]: Ganti div di bawah menjadi <a href="/finance/karyawan"> saat route sudah dibuat #}
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-slate-400 bg-slate-800/40 border border-slate-800 cursor-not-allowed" title="Tahap 2: Daftar Karyawan Read-Only">
+    <span class="flex items-center gap-3">
+        <svg class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm6 0h-3v-1a6 6 0 00-1.5-3.95" />
+        </svg>
+        <span>Karyawan (Read-Only)</span>
+    </span>
+    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">TODO</span>
+</div>
+
+{# TODO [Anggota 3]: Ganti div di bawah menjadi <a href="/finance/penggajian"> saat route sudah dibuat #}
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-slate-400 bg-slate-800/40 border border-slate-800 cursor-not-allowed" title="Tahap 2: Transaksi Penggajian">
+    <span class="flex items-center gap-3">
+        <svg class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 10v2m9-6a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Proses Penggajian</span>
+    </span>
+    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">TODO</span>
+</div>

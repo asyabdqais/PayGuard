@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>403 Di Luar Jam Kerja — PayGuard A5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-slate-950 font-sans antialiased text-slate-100 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-amber-500/30 rounded-3xl shadow-2xl p-8 sm:p-10 text-center">
+        <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+
+        <p class="mt-5 text-xs font-bold uppercase tracking-widest text-amber-400">Error 403 &bull; Limiting Access (Time-Based)</p>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Akses Di Luar Jam Kerja</h1>
+        <p class="mt-3 text-sm text-slate-400 leading-relaxed">
+            Halo <span class="font-semibold text-white">{{ user.nama_lengkap }}</span>, sesuai kebijakan
+            <span class="text-emerald-400 font-medium">Pilar 3 Access Control</span>, modul operasional
+            <strong>Staf Finance</strong> hanya dapat diakses pada jam kerja resmi perusahaan.
+        </p>
+
+        <div class="mt-6 grid grid-cols-2 gap-3 text-left">
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Jam Kerja Diizinkan</p>
+                <p class="mt-1 text-base font-bold text-emerald-400">
+                    {{ "%02d:00" | format(work_start) }} – {{ "%02d:00" | format(work_end) }} WIB
+                </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Waktu Server Saat Ini</p>
+                <p class="mt-1 text-base font-bold text-amber-400">{{ current_time }}</p>
+            </div>
+        </div>
+
+        <p class="mt-5 text-xs text-slate-500">
+            Percobaan akses di luar jam operasional telah direkam ke <code class="font-mono text-slate-300">audit_logs</code>.
+            Silakan kembali pada jam kerja atau hubungi Admin HRD jika ada keperluan darurat.
+        </p>
+
+        <div class="mt-7 flex flex-col sm:flex-row gap-3">
+            <form method="post" action="/logout" class="flex-1">
+                <button type="submit"
+                        class="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
+                    Keluar / Ganti Akun
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

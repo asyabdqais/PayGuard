@@ -1,0 +1,42 @@
+# Environment variables (JANGAN pernah commit file .env ke GitHub!)
+.env
+.env.*
+!.env.example
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Application logs (folder tetap dilacak lewat .gitkeep)
+logs/*.log
+logs/*.log.*
+!logs/.gitkeep
+
+# Local database dumps / temporary files
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.swp
+*~
+
+# IDE & OS files (jangan commit setting editor lokal agar tidak konflik)
+.vscode/
+.idea/
+*.sublime-*
+.DS_Store
+Thumbs.db
+desktop.ini

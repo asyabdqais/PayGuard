@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Layar Terkunci — PayGuard A5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-slate-950 font-sans antialiased text-slate-100 flex items-center justify-center p-4 relative overflow-hidden">
+    <div class="pointer-events-none fixed inset-0">
+        <div class="absolute top-1/4 left-1/4 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full bg-sky-500/10 blur-3xl"></div>
+    </div>
+
+    <div class="relative w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-3xl shadow-2xl p-8 backdrop-blur">
+        <!-- Badge Alasan Kunci -->
+        <div class="flex justify-center">
+            {% if lock_reason == "idle" %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    Terkunci Otomatis — Idle Timeout
+                </span>
+            {% else %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    Layar Terkunci (Lock Screen)
+                </span>
+            {% endif %}
+        </div>
+
+        <!-- Avatar & Identitas Akun Aktif -->
+        <div class="mt-6 text-center">
+            <div class="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-2xl font-bold flex items-center justify-center shadow-lg shadow-emerald-950/50 ring-4 ring-emerald-500/20">
+                {{ (user.nama_lengkap or user.username or "U")[:2] | upper }}
+            </div>
+            <h1 class="mt-4 text-xl font-bold text-white">{{ user.nama_lengkap }}</h1>
+            <p class="text-sm text-slate-400">@{{ user.username }} &bull; <span class="uppercase text-emerald-400 font-semibold">{{ user.role }}</span></p>
+        </div>
+
+        {% if error %}
+            <div class="mt-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5" role="alert">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.4 12.84A2 2 0 004.62 20h14.76a2 2 0 001.73-3.3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+        {% endif %}
+
+        <!-- Form Buka Kunci -->
+        <form method="post" action="/lock" class="mt-6 space-y-4">
+            <div>
+                <label for="unlock-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    Masukkan Password untuk Melanjutkan
+                </label>
+                <input type="password"
+                       id="unlock-password"
+                       name="password"
+                       required
+                       autofocus
+                       placeholder="Password akun Anda..."
+                       class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+            </div>
+
+            <button type="submit"
+                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                </svg>
+                <span>Buka Kunci Layar</span>
+            </button>
+        </form>
+
+        <!-- Opsi Keluar / Ganti Akun -->
+        <div class="mt-6 pt-5 border-t border-slate-800 text-center">
+            <form method="post" action="/logout">
+                <button type="submit" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition">
+                    Bukan Anda? Keluar dan ganti akun
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

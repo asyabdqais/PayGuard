@@ -1,0 +1,32 @@
+# Normalisasi line ending otomatis untuk mencegah konflik CRLF vs LF antar laptop anggota
+* text=auto eol=lf
+
+# File kode, template, SQL, dan dokumentasi wajib LF di repository
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.example text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.editorconfig text eol=lf
+
+# Script Windows tetap CRLF agar kompatibel di PowerShell/CMD
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# File biner jangan dimodifikasi Git
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
