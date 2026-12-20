@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block title %}{{ page_title or "Dashboard" }} — PayGuard A5{% endblock %}</title>
+    <title>{% block title %}{{ page_title or "Dashboard" }} — PayGuard{% endblock %}</title>
 
-    <!-- Google Font: Poppins -->
+    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -17,78 +17,64 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        navy: {
-                            950: '#070D19',
-                            900: '#0F172A',
-                            800: '#1E293B',
-                            700: '#334155',
-                        }
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
                     }
                 }
             }
         }
     </script>
+
+    <!-- Alpine.js CDN (ringan untuk modal, drawer, konfirmasi & preview) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+<body class="bg-zinc-50 text-zinc-900 font-sans antialiased" x-data="{ mobileMenuOpen: false }">
+    {% set clean_user_name = (user.nama_lengkap or user.username or "Pengguna").split(" (")[0] | trim %}
+    {% set name_words = clean_user_name.split() %}
+    {% if name_words | length >= 2 %}
+        {% set user_initials = (name_words[0][:1] ~ name_words[1][:1]) | upper %}
+    {% else %}
+        {% set user_initials = clean_user_name[:2] | upper %}
+    {% endif %}
+
     <div class="min-h-screen flex">
-        <!-- Overlay Mobile Sidebar -->
-        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+        <!-- Backdrop Sidebar Mobile -->
+        <div x-show="mobileMenuOpen"
+             x-cloak
+             x-transition.opacity
+             @click="mobileMenuOpen = false"
+             class="fixed inset-0 bg-zinc-950/30 z-30 lg:hidden print:hidden"></div>
 
-        <!-- Sidebar Dinamis per Role (Slate Navy & Emerald) -->
-        <aside id="app-sidebar"
-               class="fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+        <!-- Sidebar Ramping (w-60, terang, tenang) -->
+        <aside :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'"
+               class="print:hidden fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-zinc-200 flex flex-col transform lg:translate-x-0 transition-transform duration-200 ease-in-out">
 
-            <!-- Brand Logo -->
-            <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
-                <a href="/" class="flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:bg-emerald-500/25 transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <!-- Brand -->
+            <div class="h-14 px-4 border-b border-zinc-200 flex items-center justify-between shrink-0">
+                <a href="/" class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12l1.75 1.75L14.75 10" />
                         </svg>
-                    </div>
-                    <div>
-                        <span class="text-lg font-bold tracking-tight text-white block leading-none">PayGuard</span>
-                        <span class="text-[11px] font-medium text-emerald-400 tracking-wide uppercase">Payroll A5 Security</span>
-                    </div>
+                    </span>
+                    <span class="text-sm font-semibold tracking-tight text-zinc-900">PayGuard</span>
                 </a>
-                <button id="sidebar-close-btn" type="button" class="lg:hidden text-slate-400 hover:text-white p-1" aria-label="Tutup menu">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <button type="button"
+                        @click="mobileMenuOpen = false"
+                        class="lg:hidden p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+                        aria-label="Tutup navigasi">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
-            <!-- Kartu Profil Pengguna Aktif -->
-            <div class="px-5 py-4 border-b border-slate-800/80 bg-slate-900/60">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-semibold flex items-center justify-center text-sm shadow-sm shrink-0">
-                        {{ (user.nama_lengkap or user.username or "U")[:2] | upper }}
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-sm font-semibold text-white truncate">{{ user.nama_lengkap }}</p>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <span class="text-xs text-slate-400 truncate">@{{ user.username }}</span>
-                            {% if user.role == "admin" %}
-                                <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Admin HRD</span>
-                            {% elif user.role == "finance" %}
-                                <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Finance</span>
-                            {% elif user.role == "direktur" %}
-                                <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Direktur</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Menu Navigasi Dinamis Berdasarkan Role -->
-            <nav class="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
-                <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Menu Utama</p>
-
-                {# Navigasi dipisah per role di templates/partials/ agar tim tidak konflik saat edit menu #}
+            <!-- Navigasi Peran -->
+            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Navigasi utama">
                 {% if user.role == "admin" %}
                     {% include "partials/nav_admin.html" %}
                 {% elif user.role == "finance" %}
@@ -98,99 +84,106 @@
                 {% endif %}
             </nav>
 
-            <!-- Tombol Keamanan Sesi: Kunci Layar & Keluar -->
-            <div class="p-4 border-t border-slate-800 space-y-2 bg-slate-950/40">
-                <a href="/lock"
-                   class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                    <span>Kunci Layar</span>
-                </a>
-                <form method="post" action="/logout">
-                    <button type="submit"
-                            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1" />
-                        </svg>
-                        <span>Keluar</span>
-                    </button>
-                </form>
-            </div>
-        </aside>
-
-        <!-- Konten Utama -->
-        <div class="flex-1 flex flex-col lg:pl-72 min-w-0">
-            <!-- Header Atas -->
-            <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4">
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <button id="sidebar-open-btn" type="button"
-                                class="lg:hidden inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200"
-                                aria-label="Buka menu">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </button>
-                        <div class="min-w-0">
-                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">{{ page_title or "Dashboard" }}</h1>
-                            {% if page_subtitle %}
-                                <p class="text-xs sm:text-sm text-slate-500 truncate">{{ page_subtitle }}</p>
+            <!-- Footer Sidebar: Profil Singkat + Aksi Sesi -->
+            <div class="p-3 border-t border-zinc-200 space-y-2.5 shrink-0">
+                <div class="flex items-start gap-2.5 px-1.5 py-1">
+                    <div class="w-8 h-8 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-700 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        {{ user_initials }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-medium text-zinc-900 leading-snug break-words">{{ clean_user_name }}</p>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                            {% if user.role == "admin" %}
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">Admin HRD</span>
+                            {% elif user.role == "finance" %}
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">Staf Finance</span>
+                            {% elif user.role == "direktur" %}
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">Direktur</span>
                             {% endif %}
                         </div>
                     </div>
+                </div>
 
-                    <div class="flex items-center gap-2.5 shrink-0">
-                        {% if current_wib %}
-                            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                                <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <div class="grid grid-cols-2 gap-1.5">
+                    <a href="/lock"
+                       class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-zinc-100 text-zinc-700 hover:text-zinc-900 border border-zinc-200 transition">
+                        <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        <span>Kunci</span>
+                    </a>
+                    <form method="post" action="/logout">
+                        <button type="submit"
+                                class="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-rose-50 text-zinc-700 hover:text-rose-600 border border-zinc-200 hover:border-rose-200 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1" />
+                            </svg>
+                            <span>Keluar</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Area Konten Utama -->
+        <div class="flex-1 flex flex-col lg:pl-60 print:pl-0 min-w-0">
+            <!-- Header Atas Ringkas -->
+            <header class="print:hidden sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-zinc-200">
+                <div class="px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <button type="button"
+                                @click="mobileMenuOpen = true"
+                                class="lg:hidden mt-0.5 inline-flex items-center justify-center p-1.5 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 border border-zinc-200"
+                                aria-label="Buka navigasi">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 class="text-base sm:text-lg font-semibold text-zinc-900 leading-tight">
+                                {% block page_heading %}{{ page_title or "Dashboard" }}{% endblock %}
+                            </h1>
+                            {% block page_subheading %}
+                                {% if page_subtitle %}
+                                    <p class="mt-0.5 text-xs text-zinc-500 leading-relaxed">{{ page_subtitle }}</p>
+                                {% endif %}
+                            {% endblock %}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        {% if work_hours_info and work_hours_info.start is defined %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-zinc-600 bg-zinc-100 border border-zinc-200 tabular-nums">
+                                <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 1.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                {{ current_wib }}
+                                <span>Jam kerja {{ "%02d:00" | format(work_hours_info.start) }}–{{ "%02d:00" | format(work_hours_info.end) }} WIB</span>
+                            </span>
+                        {% elif current_wib %}
+                            {% set localized_wib = current_wib
+                                | replace("May", "Mei")
+                                | replace("Aug", "Agu")
+                                | replace("Oct", "Okt")
+                                | replace("Dec", "Des") %}
+                            <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-zinc-500 tabular-nums">
+                                <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 1.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>{{ localized_wib }}</span>
                             </span>
                         {% endif %}
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            A5 Protected
-                        </span>
+                        {% block header_actions %}{% endblock %}
                     </div>
                 </div>
             </header>
 
-            <!-- Area Konten Halaman -->
-            <main class="flex-1 p-4 sm:p-6 lg:p-8">
+            <!-- Konten Halaman -->
+            <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6">
                 {% block content %}{% endblock %}
             </main>
-
-            <!-- Footer -->
-            <footer class="px-6 py-4 border-t border-slate-200 bg-white text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
-                <span>&copy; 2026 PayGuard — Sistem Penggajian Karyawan Berbasis Keamanan Informasi A5</span>
-                <span>Zero ORM • Parameterized Raw SQL • Dual Logging</span>
-            </footer>
         </div>
     </div>
 
-    <script>
-        (function () {
-            var sidebar = document.getElementById('app-sidebar');
-            var backdrop = document.getElementById('sidebar-backdrop');
-            var openBtn = document.getElementById('sidebar-open-btn');
-            var closeBtn = document.getElementById('sidebar-close-btn');
-
-            function openSidebar() {
-                sidebar.classList.remove('-translate-x-full');
-                backdrop.classList.remove('hidden');
-            }
-            function closeSidebar() {
-                sidebar.classList.add('-translate-x-full');
-                backdrop.classList.add('hidden');
-            }
-
-            if (openBtn) openBtn.addEventListener('click', openSidebar);
-            if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-            if (backdrop) backdrop.addEventListener('click', closeSidebar);
-        })();
-    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

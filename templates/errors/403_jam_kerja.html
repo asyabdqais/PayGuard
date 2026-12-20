@@ -3,63 +3,64 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>403 Di Luar Jam Kerja — PayGuard A5</title>
+    <title>Di Luar Jam Operasional — PayGuard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
                 }
             }
         }
     </script>
 </head>
-<body class="min-h-screen bg-slate-950 font-sans antialiased text-slate-100 flex items-center justify-center p-4">
-    <div class="w-full max-w-lg bg-slate-900 border border-amber-500/30 rounded-3xl shadow-2xl p-8 sm:p-10 text-center">
-        <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+<body class="min-h-screen bg-zinc-50 text-zinc-900 font-sans antialiased flex items-center justify-center p-4">
+    {% set clean_name = (user.nama_lengkap or user.username or "Pengguna").split(" (")[0] %}
+    <div class="w-full max-w-md bg-white border border-zinc-200 rounded-lg p-6 sm:p-7 text-center space-y-5">
+        <div class="mx-auto w-11 h-11 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 1.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
         </div>
 
-        <p class="mt-5 text-xs font-bold uppercase tracking-widest text-amber-400">Error 403 &bull; Limiting Access (Time-Based)</p>
-        <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Akses Di Luar Jam Kerja</h1>
-        <p class="mt-3 text-sm text-slate-400 leading-relaxed">
-            Halo <span class="font-semibold text-white">{{ user.nama_lengkap }}</span>, sesuai kebijakan
-            <span class="text-emerald-400 font-medium">Pilar 3 Access Control</span>, modul operasional
-            <strong>Staf Finance</strong> hanya dapat diakses pada jam kerja resmi perusahaan.
-        </p>
+        <div class="space-y-1.5">
+            <p class="font-mono text-xs font-medium text-amber-700">403 Forbidden</p>
+            <h1 class="text-lg font-semibold text-zinc-900">Akses Di Luar Jam Operasional</h1>
+            <p class="text-sm text-zinc-600 leading-relaxed">
+                Halo <span class="font-medium text-zinc-900">{{ clean_name }}</span>, modul operasional Staf Finance hanya dapat diakses pada jam kerja resmi perusahaan.
+            </p>
+        </div>
 
-        <div class="mt-6 grid grid-cols-2 gap-3 text-left">
-            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Jam Kerja Diizinkan</p>
-                <p class="mt-1 text-base font-bold text-emerald-400">
-                    {{ "%02d:00" | format(work_start) }} – {{ "%02d:00" | format(work_end) }} WIB
+        <div class="rounded-lg bg-zinc-50 border border-zinc-200 grid grid-cols-2 divide-x divide-zinc-200 text-left">
+            <div class="p-3.5">
+                <p class="text-xs text-zinc-500">Jam Operasional</p>
+                <p class="mt-1 text-sm font-semibold text-zinc-900 tabular-nums">
+                    {{ "%02d:00" | format(work_start) }}–{{ "%02d:00" | format(work_end) }} WIB
                 </p>
             </div>
-            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Waktu Server Saat Ini</p>
-                <p class="mt-1 text-base font-bold text-amber-400">{{ current_time }}</p>
+            <div class="p-3.5">
+                <p class="text-xs text-zinc-500">Waktu Server</p>
+                <p class="mt-1 text-sm font-semibold text-amber-700 tabular-nums">{{ current_time }}</p>
             </div>
         </div>
 
-        <p class="mt-5 text-xs text-slate-500">
-            Percobaan akses di luar jam operasional telah direkam ke <code class="font-mono text-slate-300">audit_logs</code>.
-            Silakan kembali pada jam kerja atau hubungi Admin HRD jika ada keperluan darurat.
+        <p class="text-xs text-zinc-600 leading-relaxed">
+            Silakan kembali saat jam operasional berlangsung atau hubungi Admin HRD apabila terdapat kebutuhan mendesak.
         </p>
 
-        <div class="mt-7 flex flex-col sm:flex-row gap-3">
-            <form method="post" action="/logout" class="flex-1">
-                <button type="submit"
-                        class="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
-                    Keluar / Ganti Akun
-                </button>
-            </form>
-        </div>
+        <form method="post" action="/logout">
+            <button type="submit"
+                    class="w-full py-2 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium transition">
+                Keluar / Ganti Akun
+            </button>
+        </form>
     </div>
 </body>
 </html>

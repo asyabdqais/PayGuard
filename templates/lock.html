@@ -3,87 +3,111 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Layar Terkunci — PayGuard A5</title>
+    <title>Layar Terkunci — PayGuard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
                 }
             }
         }
     </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
-<body class="min-h-screen bg-slate-950 font-sans antialiased text-slate-100 flex items-center justify-center p-4 relative overflow-hidden">
-    <div class="pointer-events-none fixed inset-0">
-        <div class="absolute top-1/4 left-1/4 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full bg-sky-500/10 blur-3xl"></div>
-    </div>
-
-    <div class="relative w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-3xl shadow-2xl p-8 backdrop-blur">
-        <!-- Badge Alasan Kunci -->
-        <div class="flex justify-center">
-            {% if lock_reason == "idle" %}
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    Terkunci Otomatis — Idle Timeout
-                </span>
-            {% else %}
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    Layar Terkunci (Lock Screen)
-                </span>
-            {% endif %}
-        </div>
-
-        <!-- Avatar & Identitas Akun Aktif -->
-        <div class="mt-6 text-center">
-            <div class="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-2xl font-bold flex items-center justify-center shadow-lg shadow-emerald-950/50 ring-4 ring-emerald-500/20">
-                {{ (user.nama_lengkap or user.username or "U")[:2] | upper }}
+<body class="min-h-screen bg-zinc-50 text-zinc-900 font-sans antialiased flex items-center justify-center p-4">
+    {% set clean_name = (user.nama_lengkap or user.username or "Pengguna").split(" (")[0] | trim %}
+    {% set name_words = clean_name.split() %}
+    {% if name_words | length >= 2 %}
+        {% set avatar_initials = (name_words[0][:1] ~ name_words[1][:1]) | upper %}
+    {% else %}
+        {% set avatar_initials = clean_name[:2] | upper %}
+    {% endif %}
+    <div class="w-full max-w-sm bg-white border border-zinc-200 rounded-lg p-6 space-y-5">
+        <div class="text-center space-y-3">
+            <div class="flex justify-center">
+                {% if lock_reason == "idle" %}
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                        Terkunci otomatis karena tidak aktif
+                    </span>
+                {% else %}
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">
+                        Layar terkunci
+                    </span>
+                {% endif %}
             </div>
-            <h1 class="mt-4 text-xl font-bold text-white">{{ user.nama_lengkap }}</h1>
-            <p class="text-sm text-slate-400">@{{ user.username }} &bull; <span class="uppercase text-emerald-400 font-semibold">{{ user.role }}</span></p>
+
+            <div class="mx-auto w-14 h-14 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 text-lg font-semibold flex items-center justify-center">
+                {{ avatar_initials }}
+            </div>
+
+            <div>
+                <h1 class="text-base font-semibold text-zinc-900">{{ clean_name }}</h1>
+                <p class="mt-0.5 text-xs text-zinc-500">
+                    <span class="font-mono">@{{ user.username }}</span>
+                    &middot;
+                    <span class="capitalize">{{ user.role }}</span>
+                </p>
+            </div>
         </div>
 
         {% if error %}
-            <div class="mt-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5" role="alert">
-                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.4 12.84A2 2 0 004.62 20h14.76a2 2 0 001.73-3.3L13.71 3.86a2 2 0 00-3.42 0z" />
+            <div role="alert" class="rounded-md bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700 flex items-start gap-2">
+                <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008M10.29 3.86l-7.4 12.84A2 2 0 004.62 20h14.76a2 2 0 001.73-3.3L13.71 3.86a2 2 0 00-3.42 0z" />
                 </svg>
                 <span>{{ error }}</span>
             </div>
         {% endif %}
 
-        <!-- Form Buka Kunci -->
-        <form method="post" action="/lock" class="mt-6 space-y-4">
+        <form method="post" action="/lock" class="space-y-4" x-data="{ showPassword: false }">
             <div>
-                <label for="unlock-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                    Masukkan Password untuk Melanjutkan
+                <label for="unlock-password" class="block text-xs font-medium text-zinc-700 mb-1.5">
+                    Password
                 </label>
-                <input type="password"
-                       id="unlock-password"
-                       name="password"
-                       required
-                       autofocus
-                       placeholder="Password akun Anda..."
-                       class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+                <div class="relative">
+                    <input :type="showPassword ? 'text' : 'password'"
+                           type="password"
+                           id="unlock-password"
+                           name="password"
+                           required
+                           autofocus
+                           placeholder="Masukkan password akun Anda"
+                           class="w-full px-3 py-2 pr-10 rounded-md border border-zinc-300 bg-white text-zinc-900 placeholder-zinc-500 text-sm focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10 transition" />
+                    <button type="button"
+                            @click="showPassword = !showPassword"
+                            class="absolute inset-y-0 right-0 px-3 text-zinc-500 hover:text-zinc-700 flex items-center"
+                            aria-label="Tampilkan atau sembunyikan password">
+                        <svg x-show="!showPassword" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <svg x-show="showPassword" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.88 5.09A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.97 9.97 0 01-4.12 5.043M6.228 6.228A9.97 9.97 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.38 0 2.694-.28 3.89-.786" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <button type="submit"
-                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                </svg>
-                <span>Buka Kunci Layar</span>
+                    class="w-full py-2 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium transition">
+                Buka Kunci Layar
             </button>
         </form>
 
-        <!-- Opsi Keluar / Ganti Akun -->
-        <div class="mt-6 pt-5 border-t border-slate-800 text-center">
+        <div class="pt-4 border-t border-zinc-200 text-center">
             <form method="post" action="/logout">
-                <button type="submit" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition">
+                <button type="submit" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 transition">
                     Bukan Anda? Keluar dan ganti akun
                 </button>
             </form>
