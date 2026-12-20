@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block page_heading %}Laporan Penggajian{% endblock %}
+{% block page_subheading %}
+    <p class="mt-0.5 text-xs text-zinc-500">Tinjau rekap pengeluaran gaji per periode dan sahkan draft menjadi status final.</p>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5"
+     x-data="{
+         confirmOpen: false,
+         confirmAction: '',
+         confirmNama: '',
+         confirmPeriode: '',
+         confirmTotal: '',
+         openApprove(el) {
+             this.confirmAction = el.dataset.action || '';
+             this.confirmNama = el.dataset.nama || '';
+             this.confirmPeriode = el.dataset.periode || '';
+             this.confirmTotal = el.dataset.total || '';
+             this.confirmOpen = true;
+         }
+     }"
+     @keydown.escape.window="confirmOpen = false">
+
+    <!-- Pesan Status dari Server -->
+    {% if flash %}
+        <div role="alert"
+             class="rounded-lg border px-4 py-3 text-sm flex items-start gap-2.5
+             {% if flash.type == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% elif flash.type == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% else %}bg-zinc-100 border-zinc-200 text-zinc-800{% endif %}">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                {% if flash.type == 'success' %}
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                {% else %}
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008M10.29 3.86l-7.4 12.84A2 2 0 004.62 20h14.76a2 2 0 001.73-3.3L13.71 3.86a2 2 0 00-3.42 0z" />
+                {% endif %}
+            </svg>
+            <span>{{ flash.text }}</span>
+        </div>
+    {% endif %}
+
+    <!-- Strip Metrik Pengeluaran (Draft vs Final) -->
+    <section class="bg-white border border-zinc-200 rounded-lg grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200">
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Pengeluaran Draft</p>
+            <p class="mt-1 text-xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.total_draft | rupiah }}</p>
+            <p class="mt-1 text-xs text-zinc-600 tabular-nums">{{ summary.count_draft }} slip menunggu pengesahan</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Pengeluaran Final</p>
+            <p class="mt-1 text-xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.total_final | rupiah }}</p>
+            <p class="mt-1 text-xs text-zinc-600 tabular-nums">{{ summary.count_final }} slip telah disahkan</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Total Pengeluaran</p>
+            <p class="mt-1 text-xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.total_keseluruhan | rupiah }}</p>
+            <p class="mt-1 text-xs text-zinc-600 tabular-nums">
+                {{ summary.total_slip }} slip {% if selected_periode %}pada {{ selected_periode }}{% else %}keseluruhan{% endif %}
+            </p>
+        </div>
+    </section>
+
+    <!-- Kontainer Tabel + Toolbar Filter Periode Terintegrasi -->
+    <section class="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-zinc-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <form method="get" action="/direktur/laporan" class="flex flex-wrap items-center gap-2">
+                <label for="filter-periode" class="sr-only">Filter periode bulan</label>
+                <input id="filter-periode" name="periode" type="month" value="{{ selected_periode }}"
+                       class="px-3 py-1.5 rounded-md border border-zinc-300 text-sm text-zinc-900 font-mono focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10" />
+                <button type="submit"
+                        class="px-3.5 py-1.5 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                    Tampilkan
+                </button>
+                {% if selected_periode %}
+                    <a href="/direktur/laporan"
+                       class="px-3 py-1.5 rounded-md text-sm font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition">
+                        Semua periode
+                    </a>
+                {% endif %}
+            </form>
+
+            {% if periode_options %}
+                <div class="flex flex-wrap items-center gap-1.5">
+                    {% for per in periode_options %}
+                        <a href="/direktur/laporan?periode={{ per }}"
+                           class="px-2 py-1 rounded-md text-xs font-mono tabular-nums border transition
+                           {% if selected_periode == per %}bg-zinc-900 text-white border-zinc-900{% else %}bg-white hover:bg-zinc-50 text-zinc-600 border-zinc-200{% endif %}">
+                            {{ per }}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                <thead class="bg-zinc-50/70 text-xs font-medium text-zinc-500 border-b border-zinc-200">
+                    <tr>
+                        <th class="px-4 py-2.5 text-left font-medium">Periode</th>
+                        <th class="px-4 py-2.5 text-left font-medium">Karyawan</th>
+                        <th class="px-4 py-2.5 text-right font-medium">Gaji Pokok</th>
+                        <th class="px-4 py-2.5 text-right font-medium">Tunj. / Pot.</th>
+                        <th class="px-4 py-2.5 text-right font-medium">Total Gaji</th>
+                        <th class="px-4 py-2.5 text-left font-medium">Pemroses &amp; Pengesah</th>
+                        <th class="px-4 py-2.5 text-left font-medium">Status</th>
+                        <th class="px-4 py-2.5 text-right font-medium">Pengesahan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 bg-white">
+                    {% if payroll_rows %}
+                        {% for row in payroll_rows %}
+                            <tr class="hover:bg-zinc-50/70 transition">
+                                <td class="px-4 py-3.5 font-mono text-xs tabular-nums font-medium text-zinc-800 whitespace-nowrap">
+                                    {{ row.periode_bulan }}
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <div class="font-medium text-zinc-900">{{ row.nama_karyawan }}</div>
+                                    <div class="text-xs text-zinc-500">
+                                        <span class="font-mono text-xs tabular-nums">{{ row.nip }}</span> &middot; {{ row.jabatan }}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5 text-right text-zinc-600 tabular-nums tracking-tight whitespace-nowrap">
+                                    {{ row.gaji_pokok | rupiah }}
+                                </td>
+                                <td class="px-4 py-3.5 text-right text-xs tabular-nums tracking-tight whitespace-nowrap">
+                                    <div class="text-emerald-700">+{{ row.tunjangan | rupiah }}</div>
+                                    <div class="text-rose-700">−{{ row.potongan | rupiah }}</div>
+                                </td>
+                                <td class="px-4 py-3.5 text-right font-semibold text-zinc-900 tabular-nums tracking-tight whitespace-nowrap">
+                                    {{ row.total_gaji | rupiah }}
+                                </td>
+                                <td class="px-4 py-3.5 text-xs whitespace-nowrap">
+                                    <div class="text-zinc-700">{{ (row.diproses_nama or "-").split(" (")[0] }}</div>
+                                    <div class="text-zinc-500 mt-0.5">
+                                        {% if row.disetujui_nama %}
+                                            Disahkan: {{ row.disetujui_nama.split(" (")[0] }}
+                                        {% else %}
+                                            Belum disahkan
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5 whitespace-nowrap">
+                                    {% if row.status == "final" %}
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                            Final
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                            Draft
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                    {% if row.status == "draft" %}
+                                        <button type="button"
+                                                data-action="/direktur/penggajian/{{ row.id }}/approve"
+                                                data-nama="{{ row.nama_karyawan }}"
+                                                data-periode="{{ row.periode_bulan }}"
+                                                data-total="{{ row.total_gaji | rupiah }}"
+                                                @click="openApprove($el)"
+                                                class="px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white transition">
+                                            Setujui (Final)
+                                        </button>
+                                    {% else %}
+                                        <span class="text-xs text-zinc-500">Disahkan</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="px-5 py-10 text-center text-xs text-zinc-500">
+                                {% if selected_periode %}
+                                    Belum ada data penggajian untuk periode {{ selected_periode }}.
+                                {% else %}
+                                    Belum ada data penggajian yang masuk.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Modal Konfirmasi Pengesahan Final -->
+    <div x-show="confirmOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div x-show="confirmOpen" x-transition.opacity @click="confirmOpen = false" class="fixed inset-0 bg-zinc-950/30"></div>
+
+        <div x-show="confirmOpen" x-transition class="relative w-full max-w-md bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
+            <div class="space-y-1.5">
+                <h3 class="text-base font-semibold text-zinc-900">Sahkan Slip Gaji Menjadi Final?</h3>
+                <p class="text-sm text-zinc-600 leading-relaxed">
+                    Slip gaji untuk <span class="font-medium text-zinc-900" x-text="confirmNama"></span>
+                    periode <span class="font-mono text-zinc-900" x-text="confirmPeriode"></span>
+                    senilai <span class="font-medium text-zinc-900 tabular-nums" x-text="confirmTotal"></span>
+                    akan disahkan dan terkunci permanen dari perubahan.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" @click="confirmOpen = false"
+                        class="px-3.5 py-2 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                    Batal
+                </button>
+                <form method="post" :action="confirmAction">
+                    <input type="hidden" name="next_periode" value="{{ selected_periode }}" />
+                    <button type="submit"
+                            class="px-4 py-2 rounded-md text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-white transition">
+                        Ya, Setujui (Final)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
