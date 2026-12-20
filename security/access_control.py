@@ -86,7 +86,7 @@ def _read_int_setting(key: str, default: int) -> int:
 def get_finance_work_hours() -> tuple[int, int]:
     """Mengambil rentang jam kerja Finance (jam mulai, jam selesai) dalam WIB dari `.env`."""
     start_hour = _read_int_setting("FINANCE_WORK_START_HOUR", 8)
-    end_hour = _read_int_setting("FINANCE_WORK_END_HOUR", 17)
+    end_hour = _read_int_setting("FINANCE_WORK_END_HOUR", 24)
     return start_hour, end_hour
 
 
