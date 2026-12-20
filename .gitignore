@@ -33,10 +33,12 @@ logs/*.log.*
 *.swp
 *~
 
-# IDE & OS files (jangan commit setting editor lokal agar tidak konflik)
+# IDE, OS & temporary Office files (jangan commit file lokal/lock agar tidak konflik)
 .vscode/
 .idea/
 *.sublime-*
 .DS_Store
 Thumbs.db
 desktop.ini
+~$*
+*.tmp
