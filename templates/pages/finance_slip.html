@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block page_heading %}Slip Gaji #{{ slip.id }}{% endblock %}
+{% block page_subheading %}
+    <p class="mt-0.5 text-xs text-zinc-500">Periode {{ slip.periode_bulan }} — {{ slip.nama_karyawan }}</p>
+{% endblock %}
+
+{% block header_actions %}
+    <div class="print:hidden flex items-center gap-2">
+        <a href="/finance/penggajian"
+           class="px-3 py-1.5 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+            Kembali
+        </a>
+        {% if slip.status == "draft" %}
+            <a href="/finance/penggajian?edit_id={{ slip.id }}"
+               class="px-3 py-1.5 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                Edit Draft
+            </a>
+        {% endif %}
+        <button type="button"
+                onclick="window.print()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
+            </svg>
+            <span>Cetak Slip</span>
+        </button>
+    </div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <article class="bg-white border border-zinc-200 rounded-lg overflow-hidden print:border-0 print:rounded-none">
+        <!-- Kop Slip Gaji -->
+        <div class="px-6 sm:px-8 py-6 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <span class="w-9 h-9 rounded-md bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12l1.75 1.75L14.75 10" />
+                    </svg>
+                </span>
+                <div>
+                    <p class="text-xs font-medium text-zinc-500">PayGuard Payroll</p>
+                    <h2 class="text-lg font-semibold text-zinc-900">Slip Gaji Karyawan</h2>
+                </div>
+            </div>
+
+            <div class="sm:text-right">
+                <p class="font-mono text-xs tabular-nums font-semibold text-zinc-900">#PG-{{ "%05d" | format(slip.id) }}</p>
+                <p class="font-mono text-xs tabular-nums text-zinc-500 mt-0.5">Periode {{ slip.periode_bulan }}</p>
+                <div class="mt-2">
+                    {% if slip.status == "final" %}
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                            Final — Disahkan
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            Draft — Menunggu Pengesahan
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-6">
+            <!-- Identitas Karyawan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-sm">
+                <div class="space-y-2.5">
+                    <div>
+                        <p class="text-xs text-zinc-500">Nama Karyawan</p>
+                        <p class="font-medium text-zinc-900">{{ slip.nama_karyawan }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-zinc-500">NIP</p>
+                        <p class="font-mono text-xs font-medium text-zinc-800">{{ slip.nip }}</p>
+                    </div>
+                </div>
+                <div class="space-y-2.5">
+                    <div>
+                        <p class="text-xs text-zinc-500">Jabatan</p>
+                        <p class="font-medium text-zinc-900">{{ slip.jabatan }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-zinc-500">Nomor Rekening</p>
+                        <p class="font-mono text-xs font-medium text-zinc-800">{{ slip.no_rekening }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rincian Komponen Gaji -->
+            <div class="border border-zinc-200 rounded-lg overflow-hidden">
+                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                    <thead class="bg-zinc-50/70 text-xs font-medium text-zinc-500 border-b border-zinc-200">
+                        <tr>
+                            <th class="px-5 py-2.5 text-left font-medium">Komponen</th>
+                            <th class="px-5 py-2.5 text-left font-medium">Keterangan</th>
+                            <th class="px-5 py-2.5 text-right font-medium">Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 bg-white">
+                        <tr>
+                            <td class="px-5 py-3.5 font-medium text-zinc-900">Gaji Pokok</td>
+                            <td class="px-5 py-3.5 text-xs text-zinc-500">Penerimaan tetap</td>
+                            <td class="px-5 py-3.5 text-right font-medium text-zinc-900 tabular-nums tracking-tight whitespace-nowrap">{{ slip.gaji_pokok | rupiah }}</td>
+                        </tr>
+                        <tr>
+                            <td class="px-5 py-3.5 font-medium text-zinc-900">Tunjangan</td>
+                            <td class="px-5 py-3.5 text-xs text-zinc-500">Penambah</td>
+                            <td class="px-5 py-3.5 text-right font-medium text-emerald-700 tabular-nums tracking-tight whitespace-nowrap">+ {{ slip.tunjangan | rupiah }}</td>
+                        </tr>
+                        <tr>
+                            <td class="px-5 py-3.5 font-medium text-zinc-900">Potongan</td>
+                            <td class="px-5 py-3.5 text-xs text-zinc-500">Pengurang</td>
+                            <td class="px-5 py-3.5 text-right font-medium text-rose-700 tabular-nums tracking-tight whitespace-nowrap">− {{ slip.potongan | rupiah }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="bg-zinc-50 border-t border-zinc-200">
+                        <tr>
+                            <td colspan="2" class="px-5 py-4 text-sm font-semibold text-zinc-900">
+                                Total Gaji Bersih Diterima
+                            </td>
+                            <td class="px-5 py-4 text-right text-base font-semibold text-zinc-900 tabular-nums tracking-tight whitespace-nowrap">
+                                {{ slip.total_gaji | rupiah }}
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Kolom Pengesahan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs">
+                <div class="rounded-lg border border-zinc-200 p-4">
+                    <p class="text-zinc-500">Diproses oleh</p>
+                    <p class="mt-1.5 text-sm font-medium text-zinc-900">{{ (slip.diproses_nama or "-").split(" (")[0] }}</p>
+                    <p class="font-mono text-xs text-zinc-500">@{{ slip.diproses_username or "-" }}</p>
+                    <p class="mt-3 text-zinc-500 font-mono text-xs tabular-nums">{{ slip.created_at | dt_wib }}</p>
+                </div>
+                <div class="rounded-lg border border-zinc-200 p-4">
+                    <p class="text-zinc-500">Disahkan oleh</p>
+                    {% if slip.status == "final" and slip.disetujui_nama %}
+                        <p class="mt-1.5 text-sm font-medium text-zinc-900">{{ slip.disetujui_nama.split(" (")[0] }}</p>
+                        <p class="font-mono text-zinc-500">@{{ slip.disetujui_username or "-" }}</p>
+                        <p class="mt-3 text-emerald-700 font-medium">Telah disahkan (Final)</p>
+                    {% else %}
+                        <p class="mt-1.5 text-sm font-medium text-amber-700">Menunggu pengesahan Direktur</p>
+                        <p class="mt-1 text-zinc-500">Slip masih berstatus draft.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </article>
+</div>
+{% endblock %}

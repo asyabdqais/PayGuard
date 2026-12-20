@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block page_heading %}Data Karyawan{% endblock %}
+{% block page_subheading %}
+    <p class="mt-0.5 text-xs text-zinc-500">Daftar referensi karyawan, jabatan, gaji pokok, dan rekening untuk proses penggajian.</p>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <!-- Strip Metrik Ringkas -->
+    <section class="bg-white border border-zinc-200 rounded-lg grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200">
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Karyawan Ditampilkan</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.displayed }}</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Karyawan Aktif</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.aktif }}</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Total Gaji Pokok Aktif</p>
+            <p class="mt-1 text-xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.total_gaji_pokok | rupiah }}</p>
+        </div>
+    </section>
+
+    <!-- Tabel Lebar Penuh dengan Toolbar Pencarian Terintegrasi -->
+    <section class="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <form method="get" action="/finance/karyawan" class="flex flex-wrap items-center gap-2 flex-1 max-w-xl">
+                <div class="relative flex-1 min-w-[200px]">
+                    <label for="finance-search-q" class="sr-only">Cari karyawan</label>
+                    <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                    </svg>
+                    <input id="finance-search-q" name="q" type="text" value="{{ q }}"
+                           placeholder="Cari NIP, nama karyawan, atau jabatan..."
+                           class="w-full pl-9 pr-3 py-1.5 rounded-md border border-zinc-300 text-sm text-zinc-900 placeholder-zinc-500 focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10" />
+                </div>
+                <button type="submit"
+                        class="px-3.5 py-1.5 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                    Cari
+                </button>
+                {% if q %}
+                    <a href="/finance/karyawan"
+                       class="px-3 py-1.5 rounded-md text-sm font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition">
+                        Reset
+                    </a>
+                {% endif %}
+            </form>
+
+            <span class="text-xs text-zinc-500">Hanya baca • Dikelola oleh Admin HRD</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                <thead class="bg-zinc-50/70 text-xs font-medium text-zinc-500 border-b border-zinc-200">
+                    <tr>
+                        <th class="px-5 py-2.5 text-left font-medium">NIP</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Nama Karyawan</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Jabatan</th>
+                        <th class="px-5 py-2.5 text-right font-medium">Gaji Pokok</th>
+                        <th class="px-5 py-2.5 text-left font-medium">No. Rekening</th>
+                        <th class="px-5 py-2.5 text-right font-medium">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 bg-white">
+                    {% if karyawan_list %}
+                        {% for k in karyawan_list %}
+                            <tr class="hover:bg-zinc-50/70 transition">
+                                <td class="px-5 py-3.5 font-mono text-xs tabular-nums text-zinc-600 whitespace-nowrap">{{ k.nip }}</td>
+                                <td class="px-5 py-3.5 font-medium text-zinc-900">{{ k.nama }}</td>
+                                <td class="px-5 py-3.5 text-zinc-600">{{ k.jabatan }}</td>
+                                <td class="px-5 py-3.5 text-right font-medium text-zinc-900 tabular-nums tracking-tight whitespace-nowrap">{{ k.gaji_pokok | rupiah }}</td>
+                                <td class="px-5 py-3.5 font-mono text-xs tabular-nums text-zinc-600 whitespace-nowrap">{{ k.no_rekening }}</td>
+                                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                    {% if k.status == "aktif" %}
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                            Aktif
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                                            Nonaktif
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="px-5 py-10 text-center text-xs text-zinc-500">
+                                {% if q %}
+                                    Tidak ditemukan karyawan untuk pencarian "{{ q }}".
+                                {% else %}
+                                    Belum ada data karyawan yang tersedia.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
