@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block page_heading %}Akun Pengguna{% endblock %}
+{% block page_subheading %}
+    <p class="mt-0.5 text-xs text-zinc-500">Kelola akun akses untuk Admin HRD, Staf Finance, dan Direktur.</p>
+{% endblock %}
+
+{% block header_actions %}
+    <button type="button"
+            x-data
+            @click="$dispatch('open-create-user')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+        </svg>
+        <span>Tambah Akun</span>
+    </button>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5"
+     x-data="{
+         drawerOpen: false,
+         showPassword: false,
+         confirmOpen: false,
+         confirmAction: '',
+         confirmUsername: '',
+         confirmTargetActive: true,
+         openConfirm(el) {
+             this.confirmAction = el.dataset.action || '';
+             this.confirmUsername = el.dataset.username || '';
+             this.confirmTargetActive = el.dataset.active === '1';
+             this.confirmOpen = true;
+         }
+     }"
+     @open-create-user.window="drawerOpen = true; showPassword = false"
+     @keydown.escape.window="drawerOpen = false; confirmOpen = false">
+
+    <!-- Pesan Status dari Server -->
+    {% if flash %}
+        <div role="alert"
+             class="rounded-lg border px-4 py-3 text-sm flex items-start gap-2.5
+             {% if flash.type == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% elif flash.type == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% else %}bg-zinc-100 border-zinc-200 text-zinc-800{% endif %}">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                {% if flash.type == 'success' %}
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                {% else %}
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008M10.29 3.86l-7.4 12.84A2 2 0 004.62 20h14.76a2 2 0 001.73-3.3L13.71 3.86a2 2 0 00-3.42 0z" />
+                {% endif %}
+            </svg>
+            <span>{{ flash.text }}</span>
+        </div>
+    {% endif %}
+
+    <!-- Strip Metrik Ringkas -->
+    <section class="bg-white border border-zinc-200 rounded-lg grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200">
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Total Akun</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.total }}</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Aktif</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.active }}</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Nonaktif</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.revoked }}</p>
+        </div>
+    </section>
+
+    <!-- Tabel Lebar Penuh Daftar Akun -->
+    <section class="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between gap-3">
+            <h2 class="text-sm font-semibold text-zinc-900">Daftar Akun</h2>
+            <span class="text-xs text-zinc-500 tabular-nums">{{ summary.total }} akun terdaftar</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                <thead class="bg-zinc-50/70 text-xs font-medium text-zinc-500 border-b border-zinc-200">
+                    <tr>
+                        <th class="px-5 py-2.5 text-left font-medium">Pengguna</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Username</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Peran</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Status</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Dibuat</th>
+                        <th class="px-5 py-2.5 text-right font-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 bg-white">
+                    {% if users %}
+                        {% for u in users %}
+                            {% set ts_parts = (u.created_at | dt_wib).split(" ") %}
+                            <tr class="hover:bg-zinc-50/70 transition">
+                                <td class="px-5 py-3.5">
+                                    <div class="font-medium text-zinc-900">{{ u.nama_lengkap }}</div>
+                                    {% if u.failed_attempts and u.failed_attempts > 0 %}
+                                        <div class="text-xs text-amber-700 mt-0.5 tabular-nums">
+                                            Gagal masuk: {{ u.failed_attempts }} kali
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-3.5 font-mono text-xs tabular-nums text-zinc-600 whitespace-nowrap">
+                                    {{ u.username }}
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    {% if u.role == "admin" %}
+                                        <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">Admin HRD</span>
+                                    {% elif u.role == "finance" %}
+                                        <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">Staf Finance</span>
+                                    {% elif u.role == "direktur" %}
+                                        <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">Direktur</span>
+                                    {% else %}
+                                        <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">{{ u.role }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    {% if u.is_active == 1 %}
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                            Aktif
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                                            Nonaktif
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-3.5 font-mono text-xs tabular-nums whitespace-nowrap">
+                                    <span class="text-zinc-700">{{ ts_parts[0] }}</span>{% if ts_parts | length > 1 %} <span class="text-zinc-400">{{ ts_parts[1] }}</span>{% endif %}
+                                </td>
+                                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                    {% if u.id == user.id %}
+                                        <span class="text-xs text-zinc-500">Akun aktif Anda</span>
+                                    {% else %}
+                                        <button type="button"
+                                                data-action="/admin/users/{{ u.id }}/toggle"
+                                                data-username="{{ u.username }}"
+                                                data-active="{{ u.is_active }}"
+                                                @click="openConfirm($el)"
+                                                class="px-3 py-1.5 rounded-md text-xs font-medium border transition
+                                                {% if u.is_active == 1 %}bg-white hover:bg-rose-50 text-rose-700 border-zinc-300 hover:border-rose-200{% else %}bg-white hover:bg-emerald-50 text-emerald-700 border-zinc-300 hover:border-emerald-200{% endif %}">
+                                            {% if u.is_active == 1 %}Nonaktifkan{% else %}Aktifkan{% endif %}
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="px-5 py-10 text-center text-xs text-zinc-500">
+                                Belum ada akun pengguna yang terdaftar.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Slide-over Drawer: Tambah Akun Baru -->
+    <div x-show="drawerOpen" x-cloak class="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-user-title">
+        <div x-show="drawerOpen"
+             x-transition.opacity
+             @click="drawerOpen = false"
+             class="fixed inset-0 bg-zinc-950/30"></div>
+
+        <div class="fixed inset-y-0 right-0 max-w-full flex pl-10">
+            <div x-show="drawerOpen"
+                 x-transition:enter="transform transition ease-out duration-200"
+                 x-transition:enter-start="translate-x-full"
+                 x-transition:enter-end="translate-x-0"
+                 x-transition:leave="transform transition ease-in duration-150"
+                 x-transition:leave-start="translate-x-0"
+                 x-transition:leave-end="translate-x-full"
+                 class="w-screen max-w-md bg-white border-l border-zinc-200 flex flex-col h-full">
+
+                <div class="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+                    <div>
+                        <h2 id="drawer-user-title" class="text-base font-semibold text-zinc-900">Tambah Akun Baru</h2>
+                        <p class="text-xs text-zinc-500 mt-0.5">Buat kredensial masuk baru sesuai peran operasional.</p>
+                    </div>
+                    <button type="button" @click="drawerOpen = false" class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100" aria-label="Tutup panel">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <form method="post" action="/admin/users/create" class="flex-1 flex flex-col overflow-y-auto">
+                    <div class="p-6 space-y-4 flex-1">
+                        <div>
+                            <label for="username" class="block text-xs font-medium text-zinc-700 mb-1.5">Username</label>
+                            <input id="username" name="username" type="text" required minlength="3" maxlength="50"
+                                   placeholder="contoh: staf_finance2"
+                                   class="w-full px-3 py-2 rounded-md border border-zinc-300 text-sm text-zinc-900 font-mono placeholder-zinc-500 focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10" />
+                            <p class="mt-1 text-xs text-zinc-500">3–50 karakter: huruf, angka, titik, strip, atau underscore.</p>
+                        </div>
+
+                        <div>
+                            <label for="nama_lengkap" class="block text-xs font-medium text-zinc-700 mb-1.5">Nama Lengkap</label>
+                            <input id="nama_lengkap" name="nama_lengkap" type="text" required maxlength="100"
+                                   placeholder="contoh: Budi Santoso"
+                                   class="w-full px-3 py-2 rounded-md border border-zinc-300 text-sm text-zinc-900 placeholder-zinc-500 focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10" />
+                        </div>
+
+                        <div>
+                            <label for="password" class="block text-xs font-medium text-zinc-700 mb-1.5">Password Awal</label>
+                            <div class="relative">
+                                <input id="password" name="password" :type="showPassword ? 'text' : 'password'" required minlength="6"
+                                       placeholder="Minimal 6 karakter"
+                                       class="w-full px-3 py-2 pr-10 rounded-md border border-zinc-300 text-sm text-zinc-900 placeholder-zinc-500 focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10" />
+                                <button type="button"
+                                        @click="showPassword = !showPassword"
+                                        class="absolute inset-y-0 right-0 px-3 text-zinc-500 hover:text-zinc-700 flex items-center"
+                                        aria-label="Tampilkan atau sembunyikan password">
+                                    <svg x-show="!showPassword" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg x-show="showPassword" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.88 5.09A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.97 9.97 0 01-4.12 5.043M6.228 6.228A9.97 9.97 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.38 0 2.694-.28 3.89-.786" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="role" class="block text-xs font-medium text-zinc-700 mb-1.5">Peran</label>
+                            <select id="role" name="role" required
+                                    class="w-full px-3 py-2 rounded-md border border-zinc-300 text-sm text-zinc-900 bg-white focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10">
+                                <option value="finance">Staf Finance</option>
+                                <option value="direktur">Direktur</option>
+                                <option value="admin">Admin HRD</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="px-6 py-4 border-t border-zinc-200 bg-zinc-50 flex items-center justify-end gap-2">
+                        <button type="button" @click="drawerOpen = false"
+                                class="px-3.5 py-2 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-md text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-white transition">
+                            Simpan Akun
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Nonaktifkan / Aktifkan Akun -->
+    <div x-show="confirmOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div x-show="confirmOpen" x-transition.opacity @click="confirmOpen = false" class="fixed inset-0 bg-zinc-950/30"></div>
+
+        <div x-show="confirmOpen" x-transition class="relative w-full max-w-md bg-white border border-zinc-200 rounded-lg p-6 space-y-4">
+            <div class="space-y-1.5">
+                <h3 class="text-base font-semibold text-zinc-900"
+                    x-text="confirmTargetActive ? 'Nonaktifkan Akun Pengguna?' : 'Aktifkan Kembali Akun?'"></h3>
+                <p class="text-sm text-zinc-600 leading-relaxed" x-show="confirmTargetActive">
+                    Sesi aktif milik akun <span class="font-mono font-medium text-zinc-900" x-text="confirmUsername"></span> akan langsung dihentikan dan tidak dapat masuk hingga diaktifkan kembali.
+                </p>
+                <p class="text-sm text-zinc-600 leading-relaxed" x-show="!confirmTargetActive">
+                    Akun <span class="font-mono font-medium text-zinc-900" x-text="confirmUsername"></span> akan kembali dapat mengakses sistem sesuai perannya.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" @click="confirmOpen = false"
+                        class="px-3.5 py-2 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                    Batal
+                </button>
+                <form method="post" :action="confirmAction">
+                    <button type="submit"
+                            :class="confirmTargetActive ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-zinc-900 hover:bg-zinc-800 text-white'"
+                            class="px-4 py-2 rounded-md text-sm font-medium transition"
+                            x-text="confirmTargetActive ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'"></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

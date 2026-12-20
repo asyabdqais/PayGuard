@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block page_heading %}Log Aktivitas{% endblock %}
+{% block page_subheading %}
+    <p class="mt-0.5 text-xs text-zinc-500">Riwayat seluruh aktivitas pengguna dan kejadian keamanan sistem.</p>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <!-- Strip Metrik Ringkas -->
+    <section class="bg-white border border-zinc-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-zinc-200">
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Total Catatan</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.displayed }}</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
+                {% if summary.security_alerts > 0 %}
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
+                {% endif %}
+                <span>Kejadian Keamanan</span>
+            </p>
+            <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums {% if summary.security_alerts > 0 %}text-rose-600{% else %}text-zinc-900{% endif %}">
+                {{ summary.security_alerts }}
+            </p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Aktivitas Masuk</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.auth_events }}</p>
+        </div>
+        <div class="px-5 py-3.5">
+            <p class="text-xs font-medium text-zinc-500">Kategori Aksi</p>
+            <p class="mt-1 text-2xl font-semibold text-zinc-900 tracking-tight tabular-nums">{{ summary.unique_actions }}</p>
+        </div>
+    </section>
+
+    <!-- Tabel Log dengan Filter Terintegrasi di Toolbar -->
+    <section class="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <form method="get" action="/admin/logs" class="flex flex-wrap items-center gap-2">
+                <label for="filter-aksi" class="sr-only">Filter berdasarkan aksi</label>
+                <select id="filter-aksi" name="aksi"
+                        class="px-3 py-1.5 rounded-md border border-zinc-300 text-sm text-zinc-900 bg-white focus:outline-none focus:border-slate-800 focus:ring-2 focus:ring-slate-900/10">
+                    <option value="">Semua aksi</option>
+                    {% for opt in aksi_options %}
+                        <option value="{{ opt }}" {% if selected_aksi == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit"
+                        class="px-3.5 py-1.5 rounded-md text-sm font-medium bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-300 transition">
+                    Terapkan
+                </button>
+                {% if selected_aksi %}
+                    <a href="/admin/logs"
+                       class="px-3 py-1.5 rounded-md text-sm font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition">
+                        Reset
+                    </a>
+                {% endif %}
+            </form>
+
+            <span class="text-xs text-zinc-500 tabular-nums">{{ summary.displayed }} baris</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                <thead class="bg-zinc-50/70 text-xs font-medium text-zinc-500 border-b border-zinc-200">
+                    <tr>
+                        <th class="px-5 py-2.5 text-left font-medium">Waktu</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Pengguna</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Aksi</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Objek</th>
+                        <th class="px-5 py-2.5 text-left font-medium">Keterangan</th>
+                        <th class="px-5 py-2.5 text-right font-medium">Alamat IP</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 bg-white">
+                    {% if logs %}
+                        {% for log in logs %}
+                            {% set ts_parts = (log.created_at | dt_wib).split(" ") %}
+                            <tr class="hover:bg-zinc-50/70 transition">
+                                <td class="px-5 py-3 font-mono text-xs tabular-nums whitespace-nowrap">
+                                    <span class="text-zinc-700">{{ ts_parts[0] }}</span>{% if ts_parts | length > 1 %} <span class="text-zinc-400">{{ ts_parts[1] }}</span>{% endif %}
+                                </td>
+                                <td class="px-5 py-3 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-zinc-900">{{ log.username or "tamu" }}</div>
+                                    <div class="text-xs text-zinc-500 capitalize">{{ log.role or "-" }}</div>
+                                </td>
+                                <td class="px-5 py-3 whitespace-nowrap">
+                                    {% if log.aksi in ["ILLEGAL_ACCESS_403", "LOCKOUT", "REVOKE_ACCESS", "WORKING_HOURS_DENIED", "DENY_DUPLICATE_PAYROLL", "DENY_NEGATIVE_AMOUNT", "DENY_EDIT_FINAL_PAYROLL", "DENY_DELETE_FINAL_PAYROLL"] %}
+                                        <span class="inline-flex px-2 py-0.5 rounded font-mono text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">{{ log.aksi }}</span>
+                                    {% elif log.aksi in ["LOGIN_FAILED", "UNLOCK_FAILED", "LOCK_SCREEN"] %}
+                                        <span class="inline-flex px-2 py-0.5 rounded font-mono text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">{{ log.aksi }}</span>
+                                    {% elif log.aksi in ["LOGIN_SUCCESS", "UNLOCK_SCREEN", "ACTIVATE_USER", "APPROVE_PAYROLL"] %}
+                                        <span class="inline-flex px-2 py-0.5 rounded font-mono text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">{{ log.aksi }}</span>
+                                    {% else %}
+                                        <span class="inline-flex px-2 py-0.5 rounded font-mono text-xs font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">{{ log.aksi }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-3 font-mono text-xs tabular-nums text-zinc-500 whitespace-nowrap">
+                                    {{ log.tabel_target or "-" }}
+                                </td>
+                                <td class="px-5 py-3 text-sm text-zinc-600 max-w-md leading-relaxed">
+                                    {{ log.deskripsi or "-" }}
+                                </td>
+                                <td class="px-5 py-3 text-right font-mono text-xs tabular-nums text-zinc-500 whitespace-nowrap">
+                                    {{ log.ip_address or "-" }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="px-5 py-10 text-center text-xs text-zinc-500">
+                                {% if selected_aksi %}
+                                    Belum ada catatan aktivitas untuk aksi {{ selected_aksi }}.
+                                {% else %}
+                                    Belum ada catatan aktivitas yang tersimpan.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
